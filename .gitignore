@@ -1,9 +1,3 @@
-__pycache__/
-*.pyc
-.venv/
-.env
 .DS_Store
-*.mlpackage/
-checkpoints/
 mac/build/
 mac/*.xcodeproj/
