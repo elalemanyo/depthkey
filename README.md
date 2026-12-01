@@ -22,9 +22,9 @@ Two ways to run it:
 DepthKey, a native app for Apple silicon and macOS 15+. Pick the camera, background and cut-off
 in its window; it sends the result to the OBS Virtual Camera (OBS 30+ installed).
 
-<img src="docs/screenshot.png" width="1000" alt="DepthKey in Depth view: a table runs from orange in the foreground to blue in the back, where two people stand">
+<img src="docs/screenshot.png" width="1000" alt="DepthKey in Depth view on a live camera: the person in front in orange, the room behind in blue and green, with the Presets panel at the top of the sidebar">
 
-<sub>Depth view of a still photo (red near, blue far). Photo: [Crew on Unsplash](https://commons.wikimedia.org/wiki/File:Couple_working_at_home_(Unsplash).jpg), CC0.</sub>
+<sub>Depth view of the camera: red is near, blue is far.</sub>
 
 Download the DMG from [Releases](https://github.com/elalemanyo/depthkey/releases/latest), or build it:
 

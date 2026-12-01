@@ -43,6 +43,19 @@ struct EffectMenu: View {
             .keyboardShortcut("r", modifiers: .command)
         Toggle("Follow My Face", isOn: $settings.followFace)
             .keyboardShortcut("f", modifiers: .command)
+        if !settings.presets.isEmpty {
+            Divider()
+            // Picking the active preset again drops its unsaved changes.
+            ForEach(Array(settings.presets.enumerated()), id: \.element.id) { i, preset in
+                let item = Toggle(preset.name, isOn: Binding(get: { settings.presetID == preset.id },
+                                                             set: { _ in settings.selectPreset(preset.id) }))
+                if i < 9 {
+                    item.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: [.command, .option])
+                } else {
+                    item
+                }
+            }
+        }
     }
 }
 

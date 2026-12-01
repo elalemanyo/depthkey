@@ -53,6 +53,12 @@ struct ContentView: View {
     private var sidebar: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                Panel("Presets") {
+                    PresetRow(settings: settings)
+                } footer: {
+                    Text("A preset saves the background and the cut-off. Switch with ⌥⌘1–9 or from the menu bar.")
+                }
+
                 Panel("Camera") {
                     Row("Camera") {
                         Picker("Camera", selection: $settings.cameraID) {
@@ -191,6 +197,10 @@ struct ContentView: View {
     @ViewBuilder private var backgroundFooter: some View {
         switch settings.mode {
         case .color: Text("Key it out in OBS with a Chroma Key filter.")
+        case .image:
+            if !settings.imagePath.isEmpty, !FileManager.default.fileExists(atPath: settings.imagePath) {
+                Text("Image not found, so the background is blurred. Choose it again.").foregroundStyle(.orange)
+            }
         case .video:
             if let status = model.videoStatus {
                 Text(status).foregroundStyle(model.videoStatusIsError ? .orange : .secondary)
@@ -199,6 +209,117 @@ struct ContentView: View {
         case .depth: Text("Red is near, dark blue is far (0.3 to 6 m).")
         case .off: Text("The camera as is.")
         default: EmptyView()
+        }
+    }
+
+    /// The preset menu and what can be done with the active preset. Picking one switches right away.
+    private struct PresetRow: View {
+        @ObservedObject var settings: Settings
+        @State private var naming = false
+        @State private var renaming = false  // the name sheet renames the active preset, or saves a new one
+        @State private var name = ""
+        @State private var conflict: String?  // a name that is taken: ask before replacing
+        @State private var deleting = false
+
+        var body: some View {
+            HStack(spacing: 8) {
+                Text("Preset")
+                if settings.presetEdited {
+                    Text("Edited")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.primary.opacity(0.08)))
+                        .help("Changed since the preset was picked or saved")
+                }
+                Spacer(minLength: 8)
+                Picker("Preset", selection: Binding(get: { settings.presetID }, set: { settings.selectPreset($0) })) {
+                    Text("No preset").tag(UUID?.none)
+                    if !settings.presets.isEmpty { Divider() }
+                    ForEach(settings.presets) { Text($0.name).tag(Optional($0.id)) }
+                }
+                .labelsHidden()
+                .frame(maxWidth: 170, alignment: .trailing)  // hug the buttons, not centered in its space
+                .focusEffectDisabled()
+                if let preset = settings.activePreset {
+                    if settings.presetEdited {
+                        Button("Update") { settings.updateActivePreset() }
+                            .help("Save the changes into “\(preset.name)”")
+                    }
+                    Menu {
+                        Button("Save as New Preset…") { askName(rename: false) }
+                        Button("Rename…") { askName(rename: true) }
+                        Button("Revert Changes") { settings.revertActivePreset() }
+                            .disabled(!settings.presetEdited)
+                        Divider()
+                        Button("Delete…") { deleting = true }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .focusEffectDisabled()
+                    .help("More for this preset")
+                } else {
+                    Button("Save…") { askName(rename: false) }
+                        .help("Save the current background and cut-off as a preset")
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(minHeight: 34)
+            .alert(renaming ? "Rename Preset" : "Save Preset", isPresented: $naming) {
+                TextField("Name", text: $name)
+                Button(renaming ? "Rename" : "Save") { commitName() }
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(renaming ? "" : "Saves the background and the cut-off as they are now.")
+            }
+            .alert("Replace “\(conflict ?? "")”?", isPresented: Binding(get: { conflict != nil }, set: { if !$0 { conflict = nil } })) {
+                Button("Replace", role: .destructive) { replace() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(renaming ? "Another preset has this name. It will be deleted."
+                              : "A preset with this name exists. It will be replaced with the current look.")
+            }
+            .alert("Delete “\(settings.activePreset?.name ?? "")”?", isPresented: $deleting) {
+                Button("Delete", role: .destructive) { settings.deleteActivePreset() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The current background and cut-off stay as they are.")
+            }
+        }
+
+        private func askName(rename: Bool) {
+            renaming = rename
+            name = rename ? settings.activePreset?.name ?? "" : ""
+            naming = true
+        }
+
+        private func commitName() {
+            let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { return }
+            if let other = settings.preset(named: name), !(renaming && other.id == settings.presetID) {
+                conflict = name
+            } else if renaming {
+                settings.renameActivePreset(to: name)
+            } else {
+                settings.savePreset(named: name)
+            }
+        }
+
+        private func replace() {
+            guard let name = conflict else { return }
+            if renaming {
+                settings.presets.removeAll { $0.name.caseInsensitiveCompare(name) == .orderedSame && $0.id != settings.presetID }
+                settings.renameActivePreset(to: name)
+                settings.pruneBackgrounds()
+            } else {
+                settings.savePreset(named: name)
+            }
+            conflict = nil
         }
     }
 

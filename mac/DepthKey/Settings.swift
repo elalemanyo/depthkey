@@ -1,7 +1,7 @@
 import CoreImage
 import Foundation
 
-enum BackgroundMode: String, CaseIterable, Identifiable {
+enum BackgroundMode: String, CaseIterable, Identifiable, Codable {
     case blur, color, image, video, depth, off
     var id: String { rawValue }
     var label: String {
@@ -52,6 +52,7 @@ struct Params {
 final class Settings: ObservableObject {
     private let defaults = UserDefaults.standard
     var onChange: (() -> Void)?
+    private var applying = false  // setting a whole look: one onChange at the end
 
     @Published var cameraID: String { didSet { save(cameraID, "cameraID") } }
     @Published var mode: BackgroundMode { didSet { save(mode.rawValue, "mode") } }
@@ -69,6 +70,12 @@ final class Settings: ObservableObject {
     @Published var mirrorPreview: Bool { didSet { save(mirrorPreview, "mirrorPreview") } }
     @Published var sharpEdges: Bool { didSet { save(sharpEdges, "sharpEdges") } }
     @Published var lightWrap: Double { didSet { save(lightWrap, "lightWrap") } }
+
+    /// Saved looks, in the order they were made, and the one in use (nil: none). See Presets.swift.
+    @Published var presets: [Preset] {
+        didSet { defaults.set(try? JSONEncoder().encode(presets), forKey: "presets") }
+    }
+    @Published var presetID: UUID? { didSet { defaults.set(presetID?.uuidString, forKey: "presetID") } }
 
     init() {
         let d = UserDefaults.standard
@@ -88,6 +95,26 @@ final class Settings: ObservableObject {
         mirrorPreview = Self.flag(d, "mirrorPreview", true)
         sharpEdges = Self.flag(d, "sharpEdges", true)
         lightWrap = Self.number(d, "lightWrap", 0.35)
+        presets = d.data(forKey: "presets").flatMap { try? JSONDecoder().decode([Preset].self, from: $0) } ?? []
+        presetID = d.string(forKey: "presetID").flatMap(UUID.init(uuidString:))
+        if !presets.contains(where: { $0.id == presetID }) { presetID = nil }
+    }
+
+    /// Sets every value of `look`, then tells the app once.
+    func apply(_ look: Look) {
+        applying = true
+        mode = look.mode
+        cutoff = look.cutoff
+        softness = look.softness
+        blur = look.blur
+        colorHex = look.colorHex
+        imagePath = look.imagePath
+        videoPath = look.videoPath
+        sharpEdges = look.sharpEdges
+        lightWrap = look.lightWrap
+        followFace = look.followFace
+        applying = false
+        onChange?()
     }
 
     /// Stored value, or a launch argument such as `-cutoff 1.2` / `-followFace YES`, or the default.
@@ -101,7 +128,7 @@ final class Settings: ObservableObject {
 
     private func save(_ value: Any, _ key: String) {
         defaults.set(value, forKey: key)
-        onChange?()
+        if !applying { onChange?() }
     }
 
     var rgb: (r: Double, g: Double, b: Double) {

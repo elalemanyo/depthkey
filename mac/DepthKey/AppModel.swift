@@ -127,23 +127,20 @@ final class AppModel: ObservableObject {
     }
 
     /// Copies a picture into Application Support, so the background survives the original moving.
+    /// Each choice gets its own file, so presets can keep different pictures.
     func chooseBackgroundImage() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let dir = ModelStore.directory.deletingLastPathComponent()
-        let target = dir.appendingPathComponent("background.\(url.pathExtension.lowercased())")
+        let dir = Settings.backgroundsDirectory
+        let target = dir.appendingPathComponent("\(UUID().uuidString).\(url.pathExtension.lowercased())")
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            for old in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-            where old.lastPathComponent.hasPrefix("background.") {
-                try? FileManager.default.removeItem(at: old)
-            }
             try FileManager.default.copyItem(at: url, to: target)
-            image = nil
             settings.imagePath = target.path
             settings.mode = .image
+            settings.pruneBackgrounds()
         } catch {
             NSAlert(error: error).runModal()
         }

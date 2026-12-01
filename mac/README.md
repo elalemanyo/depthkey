@@ -6,7 +6,7 @@ Zoom, Google Meet, Slack, Teams or OBS then use that as a normal camera.
 
 Needs Apple silicon, macOS 15+ and OBS 30+ (only for its virtual camera).
 
-<img src="../docs/screenshot.png" width="1000" alt="DepthKey in Depth view: a table runs from orange in the foreground to blue in the back, where two people stand">
+<img src="../docs/screenshot.png" width="1000" alt="DepthKey in Depth view on a live camera: the person in front in orange, the room behind in blue and green, with the Presets panel at the top of the sidebar">
 
 ## Install
 
@@ -22,6 +22,11 @@ Needs Apple silicon, macOS 15+ and OBS 30+ (only for its virtual camera).
 
 ## Use
 
+- **Presets**: save the current look under a name with **Save…** and switch between looks from the
+  menu, the menu bar or with ⌥⌘1–9. A preset keeps the background (with its image or video) and
+  the cut-off; the camera, model and app options stay as they are. After a change the preset
+  shows **Edited**: **Update** saves it into the preset, and the ⋯ menu has Save as New Preset…,
+  Rename…, Revert Changes and Delete….
 - **Camera**: pick the camera by name. The OBS Virtual Camera is left out of the list, because
   reading it back would loop.
 - **Background**: Blur, Color (to key out in OBS with a Chroma Key filter), Image, Video, Depth
@@ -53,7 +58,7 @@ the call keeps its camera; quit from the menu bar icon or with ⌘Q. **Open at l
 General.
 
 Shortcuts (Effect menu and the menu bar icon): ⌘1 Blur · ⌘2 Color · ⌘3 Image · ⌘4 Video · ⌘5 Depth · ⌘0 Off ·
-⌘− / ⌘= cut-off 5 cm nearer / farther · ⌘R measure · ⌘F follow my face.
+⌘− / ⌘= cut-off 5 cm nearer / farther · ⌘R measure · ⌘F follow my face · ⌥⌘1–9 presets.
 
 In the calling app, choose **OBS Virtual Camera** as the camera. Turn off that app's own
 background blur, and don't start OBS's own virtual camera while DepthKey is running (there is only
